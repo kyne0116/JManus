@@ -17,7 +17,6 @@ package com.alibaba.cloud.ai.manus.agent;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -246,14 +245,14 @@ public class DynamicAgent extends ReActAgent {
 				String thinkInput = thinkMessages.toString();
 
 				// log.debug("Messages prepared for the prompt: {}", thinkMessages);
-				// Build current prompt. System message is the first message
+				// Build current prompt. System message MUST be the first message
+				// (required by some LLM APIs like Minimax)
 				List<Message> messages = new ArrayList<>();
-				// Add history message from agent memory
-				ChatMemory chatMemory = llmService.getAgentMemory(manusProperties.getMaxMemory());
-				List<Message> historyMem = chatMemory.get(getCurrentPlanId());
-				// List<Message> subAgentMem = chatMemory.get(getCurrentPlanId());
 
-				// Add conversation history from MemoryService if conversationId is
+				// 1. Add system message FIRST (required by Minimax and other LLM APIs)
+				messages.add(systemMessage);
+
+				// 2. Add conversation history from MemoryService if conversationId is
 				// available and conversation memory is enabled
 				if (manusProperties.getEnableConversationMemory() && memoryService != null
 						&& getConversationId() != null && !getConversationId().trim().isEmpty()) {
@@ -264,8 +263,7 @@ public class DynamicAgent extends ReActAgent {
 						if (conversationHistory != null && !conversationHistory.isEmpty()) {
 							log.debug("Adding {} conversation history messages for conversationId: {}",
 									conversationHistory.size(), getConversationId());
-							// Insert conversation history before current step env message
-							// to maintain chronological order
+							// Insert conversation history after system message
 							messages.addAll(conversationHistory);
 						}
 					}
@@ -278,8 +276,13 @@ public class DynamicAgent extends ReActAgent {
 				else if (!manusProperties.getEnableConversationMemory()) {
 					log.debug("Conversation memory is disabled, skipping conversation history retrieval");
 				}
-				messages.addAll(Collections.singletonList(systemMessage));
+
+				// 3. Add history message from agent memory
+				ChatMemory chatMemory = llmService.getAgentMemory(manusProperties.getMaxMemory());
+				List<Message> historyMem = chatMemory.get(getCurrentPlanId());
 				messages.addAll(historyMem);
+
+				// 4. Add current step environment message
 				messages.add(currentStepEnvMessage);
 
 				// Save user request (stepText) to conversation memory after building

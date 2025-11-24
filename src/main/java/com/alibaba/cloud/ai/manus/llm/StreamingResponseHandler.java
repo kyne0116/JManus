@@ -261,11 +261,11 @@ public class StreamingResponseHandler {
 					.usage(usage)
 					.promptMetadata(metadataPromptMetadataRef.get())
 					.build();
-				finalChatResponseRef.set(
-						new ChatResponse(List.of(new Generation(
-								new AssistantMessage(messageTextContentRef.get().toString(),
-										messageMetadataMapRef.get(), messageToolCallRef.get()),
-								generationMetadataRef.get())), chatResponseMetadata));
+				finalChatResponseRef.set(new ChatResponse(List.of(new Generation(AssistantMessage.builder()
+					.content(messageTextContentRef.get().toString())
+					.properties(messageMetadataMapRef.get())
+					.toolCalls(messageToolCallRef.get())
+					.build(), generationMetadataRef.get())), chatResponseMetadata));
 				logCompletion(contextName, messageTextContentRef.get().toString(), messageToolCallRef.get().size(),
 						responseCounter.get(), startTime, usage);
 
